@@ -1,6 +1,6 @@
 {
-  "name": "My Tasks",
-  "short_name": "My Tasks",
+  "name": "Rahaf's Tasks",
+  "short_name": "Rahaf's Tasks",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
