@@ -1,6 +1,6 @@
 {
-  "name": "Rahaf's Tasks",
-  "short_name": "Rahaf's Tasks",
+  "name": "نوتة",
+  "short_name": "نوتة",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
