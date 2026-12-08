@@ -14,6 +14,17 @@ Privacy policy: https://rahafv122-glitch.github.io/my-tasks/privacy.html
 - A second copy of the tasks in native storage, so iOS can't clear them.
 - App icon, light and dark launch screens, privacy manifest, iPhone only.
 
+## Optional account and sync
+
+Off until `SYNC_URL` and `SYNC_KEY` are set in `index.html`. Then a **Sign in** button appears with:
+
+- Email + password (sign up, sign in, password reset), or Apple, Google or Microsoft sign-in (Supabase Auth, PKCE).
+- Sync between devices: one JSON row per user in `task_sync`, newest edit per task wins, deletes are kept as tombstones.
+- Read-only import of the next 90 days of Google Calendar + Google Tasks, or Outlook Calendar + Microsoft To Do.
+- In-app account deletion (`delete_my_account` RPC), as Apple requires.
+
+Backend setup: `supabase/setup.sql` and [docs/accounts-setup-ar.md](docs/accounts-setup-ar.md).
+
 ## Project layout
 
 | Path | What it is |
@@ -23,6 +34,7 @@ Privacy policy: https://rahafv122-glitch.github.io/my-tasks/privacy.html
 | `capacitor.config.json` | App id `io.github.rahafv122.tasks`, app name |
 | `ios/` | The Xcode project (Swift Package Manager, no CocoaPods) |
 | `assets/` | Icon source (`icon.svg`), 1024×1024 icon and splash images |
+| `supabase/setup.sql` | Database table, row-level security and account deletion |
 | `.github/workflows/ios-testflight.yml` | Builds on a GitHub Mac and uploads to TestFlight |
 
 ## Build (needs Node 24+)

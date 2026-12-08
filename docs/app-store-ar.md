@@ -33,7 +33,12 @@
 - **صور الشاشة**: مطلوبة لمقاس آيفون ٦.٩ إنش (1320×2868). تقدرين تاخذينها من TestFlight على أي آيفون، أو أسويها لك.
 - **الوصف والكلمات المفتاحية**: أقدر أكتبها لك بالعربي والإنجليزي.
 - **Privacy Policy URL**: `https://rahafv122-glitch.github.io/my-tasks/privacy.html`
-- **App Privacy**: اختاري **Data Not Collected**.
+- **App Privacy**: اختاري إنك تجمعين بيانات، وحددي:
+  - Contact Info > **Email Address** و **Name**
+  - User Content > **Other User Content** (المهام)
+  - لكل وحدة: مرتبطة بالمستخدم (Linked)، الغرض **App Functionality**، و **ما تُستخدم للتتبع**.
+- **App Review Information**: حطي إيميل وكلمة مرور لحساب تجريبي عشان المراجع يقدر يجرب المزامنة.
+- قبل النشر لازم تكملين إعداد الحسابات في [accounts-setup-ar.md](accounts-setup-ar.md)، خصوصاً Sign in with Apple.
 - **Category**: Productivity. **Age rating**: جاوبي "لا" على كل الأسئلة.
 - **Support URL**: `https://github.com/rahafv122-glitch/my-tasks`
 

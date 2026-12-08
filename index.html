@@ -50,6 +50,11 @@ h1{font-family:var(--f-display);font-size:2rem;line-height:1.1;margin:0;text-wra
 .chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .chip:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .spacer{flex:1}
+.panel.acct{grid-template-columns:1fr}.acct>div{display:grid;gap:12px}.acct h3{margin:0}.acct h3 .opt{font-weight:400;color:var(--muted);font-size:.85em}
+.hint{margin:0;font-size:.85rem;color:var(--muted)}.hint.err{color:var(--fg)}.hint.err:empty{display:none}
+.sso{display:grid;gap:8px}.sso-b{display:flex;gap:10px;align-items:center;justify-content:center;padding:11px 14px}
+.sso-b[data-oauth=apple]{background:#000;color:#fff}.sso-b .g{color:#4285f4;font-family:Arial,sans-serif}.sso-b .m{color:#0078d4}
+.or{display:flex;align-items:center;gap:10px;margin:2px 0;font-size:.8rem;color:var(--muted)}.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
 .foot{font-size:.8rem;color:var(--muted);text-align:center}.foot a{color:inherit}
 html.native,html.native body{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}html.native input,html.native textarea{-webkit-user-select:text;user-select:text}
 .toggle{font-size:.85rem;color:var(--muted);display:flex;gap:6px;align-items:center;cursor:pointer}
@@ -76,14 +81,14 @@ section.late h2{color:var(--late)}
 .pill.late{background:var(--late-bg);color:var(--late)} .pill.soon{background:var(--soon-bg);color:var(--soon)}
 .edit{font:inherit;font-size:.78rem;background:none;border:0;color:var(--accent);cursor:pointer;padding:0}
 .empty{padding:28px 16px;text-align:center;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:12px}
-form.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
-form.panel h3{grid-column:1/-1;margin:0;font-family:var(--f-display);font-size:1.1rem}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.panel h3{grid-column:1/-1;margin:0;font-family:var(--f-display);font-size:1.1rem}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted);min-width:0}
 label.f.full{grid-column:1/-1}
 input,select,textarea{font:inherit;font-size:.95rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;box-sizing:border-box}
 .actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
 .status{font-size:.8rem;color:var(--muted)}
-@media (max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}form.panel{grid-template-columns:1fr}h1{font-size:1.6rem}}
+@media (max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}.panel{grid-template-columns:1fr}h1{font-size:1.6rem}}
 @media (prefers-reduced-motion:no-preference){.task{transition:background .15s}.task:hover{background:color-mix(in srgb,var(--bg) 50%,transparent)}}
 </style>
 </head><body>
@@ -109,7 +114,36 @@ input,select,textarea{font:inherit;font-size:.95rem;color:var(--fg);background:v
     <span class="status" id="status"></span>
     <button class="btn ghost" id="backupBtn" type="button">Backup</button>
     <button class="btn ghost" id="restoreBtn" type="button">Restore</button>
+    <button class="btn ghost" id="accountBtn" type="button" hidden>Sign in</button>
     <button class="btn" id="addBtn" type="button">Add task</button>
+  </div>
+
+  <div class="panel acct" id="acct" hidden>
+    <div id="acct-out">
+      <h3>Sign in <span class="opt">(optional)</span></h3>
+      <p class="hint">Keep your tasks backed up and the same on all your devices, and bring in your calendar. The app works fully without an account.</p>
+      <div class="sso">
+        <button class="btn sso-b" type="button" data-oauth="apple"><span aria-hidden="true"></span> Continue with Apple</button>
+        <button class="btn ghost sso-b" type="button" data-oauth="google"><b class="g" aria-hidden="true">G</b> Continue with Google (Gmail)</button>
+        <button class="btn ghost sso-b" type="button" data-oauth="azure"><b class="m" aria-hidden="true">▦</b> Continue with Microsoft (Outlook)</button>
+      </div>
+      <p class="or"><span>or use your email</span></p>
+      <label class="f">Email<input id="a-email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"></label>
+      <label class="f">Password<input id="a-pass" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters"></label>
+      <div class="actions"><button class="btn" type="button" id="a-in">Sign in</button><button class="btn ghost" type="button" id="a-up">Create account</button>
+        <span class="spacer"></span><button class="edit" type="button" id="a-forgot">Forgot password?</button><button class="btn ghost" type="button" data-close>Close</button></div>
+    </div>
+    <div id="acct-in" hidden>
+      <h3>Your account</h3>
+      <p class="hint">Signed in as <b id="a-who"></b> with <span id="a-via"></span>. <span id="a-last"></span></p>
+      <div class="actions"><button class="btn" type="button" id="a-sync">Sync now</button>
+        <button class="btn ghost" type="button" data-import="google">Bring in Google Calendar &amp; Tasks</button>
+        <button class="btn ghost" type="button" data-import="azure">Bring in Outlook Calendar &amp; To Do</button></div>
+      <div class="actions"><button class="btn ghost" type="button" id="a-out">Sign out</button><button class="btn ghost" type="button" data-close>Close</button>
+        <span class="spacer"></span><button class="btn ghost" type="button" id="a-del">Delete account</button><button class="btn danger" type="button" id="a-delok" hidden>Yes, delete my account</button></div>
+      <p class="hint" id="a-delnote" hidden>This deletes your account and the copy of your tasks saved online. Tasks on this device stay.</p>
+    </div>
+    <p class="hint err" id="a-msg" role="status"></p>
   </div>
 
   <form class="panel" id="form" hidden>
@@ -147,7 +181,7 @@ const $=id=>document.getElementById(id);
 // Running inside the iOS app (Capacitor) or as a web page?
 const CAP=window.Capacitor, NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
 const PLUG={};
-if(NATIVE)["LocalNotifications","Preferences"].forEach(n=>{PLUG[n]=CAP.Plugins[n]||CAP.registerPlugin(n)});
+if(NATIVE)["LocalNotifications","Preferences","App","Browser"].forEach(n=>{PLUG[n]=CAP.Plugins[n]||CAP.registerPlugin(n)});
 const WEB_URL="https://rahafv122-glitch.github.io/my-tasks/";
 if(NATIVE)document.documentElement.classList.add("native");
 let tasks=[], filter="All", col=null, editingId=null, ready=false;
@@ -240,12 +274,12 @@ function openForm(t){
 $("addBtn").onclick=()=>openForm(null);
 $("cancelBtn").onclick=()=>{$("form").hidden=true};
 $("delBtn").onclick=()=>{$("delConfirm").hidden=false};
-$("delConfirm").onclick=()=>{if(!editingId)return;tasks=tasks.filter(t=>t.id!==editingId);persist();setStatus("Deleted");$("form").hidden=true;render()};
+$("delConfirm").onclick=()=>{if(!editingId)return;tasks=tasks.filter(t=>t.id!==editingId);markDeleted(editingId);persist();setStatus("Deleted");$("form").hidden=true;render()};
 $("form").addEventListener("submit",async e=>{
   e.preventDefault();
   const data={title:$("f-title").value.trim(),category:$("f-cat").value,group:$("f-group").value.trim(),due:$("f-due").value,time:$("f-time").value,notes:$("f-notes").value.trim()};
   if(!data.title)return;
-  if(editingId){await save(editingId,data)}else{data.done=false;data.created=Date.now();
+  if(editingId){await save(editingId,data)}else{data.done=false;data.created=data.updated=Date.now();
     data.id="t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);tasks.push(data);persist();setStatus("Added");render()}
   $("form").hidden=true;
 });
@@ -259,7 +293,12 @@ function persist(){const json=JSON.stringify(tasks);
   try{localStorage.setItem(KEY,json)}catch(e){setStatus("Couldn't save on this phone.")}
   // In the iOS app, also keep a copy in native storage, which iOS never clears on its own.
   if(NATIVE&&PLUG.Preferences)PLUG.Preferences.set({key:KEY,value:json}).catch(()=>{});
-  scheduleReminders()}
+  scheduleReminders();try{Sync.soon()}catch(e){}}
+// Deleted task ids with the time they were deleted, so a sync doesn't bring them back.
+const DEL_KEY="mytasks.deleted";
+function getDeleted(){try{return JSON.parse(localStorage.getItem(DEL_KEY)||"{}")}catch(e){return{}}}
+function setDeleted(d){try{localStorage.setItem(DEL_KEY,JSON.stringify(d))}catch(e){}}
+function markDeleted(id){const d=getDeleted();d[id]=Date.now();setDeleted(d)}
 
 // Deadline reminders (iOS app only): the evening before at 8 PM, and on the day
 // at the task's time (or 9 AM when it has no time). iOS keeps at most 64 pending.
@@ -300,7 +339,7 @@ async function setupReminders(){
     if(p.display==="prompt"||p.display==="prompt-with-rationale")await PLUG.LocalNotifications.requestPermissions().catch(()=>{});}
   scheduleReminders();
 }
-function save(id,patch,quiet){const t=tasks.find(x=>x.id===id);if(!t)return;Object.assign(t,patch);persist();if(!quiet)setStatus("Saved");render()}
+function save(id,patch,quiet){const t=tasks.find(x=>x.id===id);if(!t)return;Object.assign(t,patch,{updated:Date.now()});persist();if(!quiet)setStatus("Saved");render()}
 function b64dec(s){s=s.replace(/-/g,"+").replace(/_/g,"/");const bin=atob(s);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new TextDecoder().decode(u)}
 function b64enc(str){const u=new TextEncoder().encode(str);let bin="";u.forEach(c=>bin+=String.fromCharCode(c));return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
 try{tasks=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){tasks=[]}
@@ -315,6 +354,197 @@ function importCode(code){
 $("restoreBtn").onclick=()=>{const v=prompt("Paste your backup link:");if(!v)return;
   const m=v.trim().match(/(?:#import=)?([A-Za-z0-9_-]{4,})\s*$/);if(m)importCode(m[1]);else setStatus("That backup didn't work.")};
 ready=true;
+
+// ---- Optional account, sync and calendar import (Supabase). Off until SYNC_URL and SYNC_KEY are set. ----
+// SYNC_KEY is Supabase's public "publishable/anon" key; row-level security keeps each person's data private.
+const SYNC_URL="", SYNC_KEY="";
+const APP_SCHEME="io.github.rahafv122.tasks";
+const IMPORT_CAT="Personal Activities";
+const Sync=(()=>{
+  const on=!!(SYNC_URL&&SYNC_KEY), LS=localStorage;
+  const SCOPES={google:"https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/tasks.readonly",
+    azure:"email offline_access Calendars.Read Tasks.Read",apple:"name email"};
+  const PNAME={google:"Google",azure:"Outlook",apple:"Apple",email:"email"};
+  let sess=null,timer=null,busy=false,again=false;
+  try{sess=JSON.parse(LS.getItem("sync.session")||"null")}catch(e){}
+  const keep=x=>{sess=x;try{x?LS.setItem("sync.session",JSON.stringify(x)):LS.removeItem("sync.session")}catch(e){}};
+  const msg=t=>{$("a-msg").textContent=t||""};
+  async function call(url,opt={},token){
+    const h={"Content-Type":"application/json",...(opt.headers||{})};
+    if(url.startsWith(SYNC_URL))h.apikey=SYNC_KEY;
+    if(token)h.Authorization="Bearer "+token;
+    const r=await fetch(url,{...opt,headers:h});const txt=await r.text();let b=null;try{b=txt?JSON.parse(txt):null}catch(e){}
+    if(!r.ok){const e=new Error((b&&(b.msg||b.message||b.error_description||(b.error&&b.error.message)))||("HTTP "+r.status));e.status=r.status;throw e}
+    return b}
+  async function api(path,opt={},auth){
+    if(!auth)return call(SYNC_URL+path,opt);
+    await fresh();if(!sess)throw new Error("signed-out");return call(SYNC_URL+path,opt,sess.access_token)}
+  function setSess(b,provider){
+    const prov={...((sess&&sess.prov)||{})};
+    if(b.provider_token&&provider&&provider!=="email")prov[provider]={token:b.provider_token,exp:Date.now()+3300e3};
+    keep({access_token:b.access_token,refresh_token:b.refresh_token,expires_at:Date.now()+(b.expires_in||3600)*1000,
+      email:(b.user&&b.user.email)||(sess&&sess.email)||"",via:provider||(sess&&sess.via)||"email",prov})}
+  async function fresh(){
+    if(!sess||Date.now()<sess.expires_at-60000)return;
+    try{const r=await fetch(SYNC_URL+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:SYNC_KEY,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:sess.refresh_token})});
+      if(r.status===400||r.status===401){keep(null);ui();return}
+      if(r.ok)setSess(await r.json(),sess.via)}catch(e){}}
+
+  // ---- Sign in with Google, Outlook (Microsoft) or Apple: PKCE in the browser, back into the app ----
+  const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  async function oauth(provider,thenImport){
+    try{
+      const v=b64u(crypto.getRandomValues(new Uint8Array(32)));
+      const c=b64u(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v)));
+      LS.setItem("sync.pkce",JSON.stringify({v,provider,thenImport:!!thenImport}));
+      const q=new URLSearchParams({provider,redirect_to:NATIVE?APP_SCHEME+"://auth":location.origin+location.pathname,
+        code_challenge:c,code_challenge_method:"s256",scopes:SCOPES[provider]});
+      if(provider==="google"){q.set("access_type","offline");q.set("prompt","consent")}
+      let url=SYNC_URL+"/auth/v1/authorize?"+q;
+      // Already signed in: add this provider to the same account instead of switching accounts.
+      if(sess){try{await fresh();const r=await call(SYNC_URL+"/auth/v1/user/identities/authorize?"+q+"&skip_http_redirect=true",{},sess.access_token);if(r&&r.url)url=r.url}catch(e){}}
+      if(NATIVE&&PLUG.Browser)await PLUG.Browser.open({url,presentationStyle:"popover"});else location.href=url;
+    }catch(e){msg("Couldn't open "+PNAME[provider]+": "+e.message)}}
+  async function finishOAuth(href){
+    const u=new URL(href),hp=new URLSearchParams(u.hash.slice(1));
+    const err=u.searchParams.get("error_description")||hp.get("error_description");
+    const code=u.searchParams.get("code");let p={};try{p=JSON.parse(LS.getItem("sync.pkce")||"{}")}catch(e){}
+    LS.removeItem("sync.pkce");
+    $("acct").hidden=false;
+    if(err||!code||!p.v){msg(err?"Sign-in didn't finish: "+err:"Sign-in didn't finish. Try again.");ui();return}
+    msg("Signing in…");
+    try{const b=await api("/auth/v1/token?grant_type=pkce",{method:"POST",body:JSON.stringify({auth_code:code,code_verifier:p.v})});
+      setSess(b,p.provider);msg("");ui();setStatus("Signed in");await run();
+      if(p.provider==="google"||p.provider==="azure")await importFrom(p.provider)}
+    catch(e){msg("Sign-in didn't finish: "+e.message);ui()}}
+
+  // ---- Email and password ----
+  const creds=()=>{const email=$("a-email").value.trim(),password=$("a-pass").value;
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){msg("Type a valid email.");return null}
+    if(password.length<8){msg("Password needs at least 8 characters.");return null}return{email,password}};
+  async function signIn(){const c=creds();if(!c)return;msg("Signing in…");
+    try{setSess(await api("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify(c)}),"email");
+      $("a-pass").value="";msg("");ui();setStatus("Signed in");await run()}
+    catch(e){msg(e.status===400?"Wrong email or password, or the email isn't confirmed yet.":"Couldn't sign in: "+e.message)}}
+  async function signUp(){const c=creds();if(!c)return;msg("Creating your account…");
+    try{const b=await api("/auth/v1/signup?redirect_to="+encodeURIComponent(WEB_URL),{method:"POST",body:JSON.stringify(c)});
+      if(b&&b.access_token){setSess(b,"email");$("a-pass").value="";msg("");ui();setStatus("Account created");await run()}
+      else msg("Almost done: open the email we sent to "+c.email+" and tap the link, then sign in here.")}
+    catch(e){msg("Couldn't create the account: "+e.message)}}
+  async function forgot(){const email=$("a-email").value.trim();if(!email){msg("Type your email first.");return}
+    try{await api("/auth/v1/recover?redirect_to="+encodeURIComponent(WEB_URL),{method:"POST",body:JSON.stringify({email})});
+      msg("If that email has an account, we sent a link to set a new password.")}catch(e){msg("Couldn't send the link: "+e.message)}}
+  // The reset link from the email opens the web app with a one-time token: ask for the new password there.
+  async function finishRecovery(){
+    const hp=new URLSearchParams(location.hash.slice(1));if(hp.get("type")!=="recovery"||!hp.get("access_token"))return false;
+    history.replaceState(null,"",location.pathname);
+    const pw=prompt("Type a new password (at least 8 characters):");
+    if(!pw||pw.length<8){setStatus("Password not changed.");return true}
+    try{await call(SYNC_URL+"/auth/v1/user",{method:"PUT",body:JSON.stringify({password:pw})},hp.get("access_token"));setStatus("Password changed. Sign in with it.")}
+    catch(e){setStatus("Couldn't change the password: "+e.message)}return true}
+
+  // ---- Sync between devices: newest edit of each task wins; a delete wins over older edits ----
+  function merge(local,remote){
+    const del={...(remote.deleted||{})};Object.entries(getDeleted()).forEach(([k,v])=>{if(!del[k]||v>del[k])del[k]=v});
+    const ts=t=>t.updated||t.created||0,by=new Map();
+    [...(remote.tasks||[]),...local].forEach(t=>{if(!t||!t.id)return;const o=by.get(t.id);if(!o||ts(t)>=ts(o))by.set(t.id,t)});
+    const cutoff=Date.now()-180*864e5;Object.keys(del).forEach(k=>{if(del[k]<cutoff)delete del[k]});
+    return{tasks:[...by.values()].filter(t=>!(del[t.id]&&del[t.id]>=ts(t))),deleted:del}}
+  function saveLocal(){const j=JSON.stringify(tasks);try{LS.setItem(KEY,j)}catch(e){}
+    if(NATIVE&&PLUG.Preferences)PLUG.Preferences.set({key:KEY,value:j}).catch(()=>{})}
+  async function run(){
+    if(!on||!sess||!navigator.onLine)return;
+    if(busy){again=true;return}busy=true;
+    try{const rows=await api("/rest/v1/task_sync?select=data",{},true);
+      const m=merge(tasks,(rows&&rows[0]&&rows[0].data)||{});
+      const changed=JSON.stringify(m.tasks)!==JSON.stringify(tasks);
+      tasks=m.tasks;setDeleted(m.deleted);saveLocal();
+      await api("/rest/v1/task_sync",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},
+        body:JSON.stringify({data:{tasks,deleted:m.deleted},updated_at:new Date().toISOString()})},true);
+      LS.setItem("sync.last",String(Date.now()));
+      if(changed){render();scheduleReminders()}ui()}
+    catch(e){if(e.message==="signed-out")ui();else msg("Couldn't sync: "+e.message)}
+    finally{busy=false;if(again){again=false;soon()}}}
+  function soon(){if(!on||!sess)return;clearTimeout(timer);timer=setTimeout(run,1500)}
+
+  // ---- Bring in upcoming events and open to-dos from Google or Outlook (read-only) ----
+  const pad=n=>String(n).padStart(2,"0");
+  const localDT=d=>({due:d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()),time:pad(d.getHours())+":"+pad(d.getMinutes())});
+  async function fetchGoogle(tok){
+    const out=[],from=new Date(),to=new Date(Date.now()+90*864e5);
+    const ev=await call("https://www.googleapis.com/calendar/v3/calendars/primary/events?"+new URLSearchParams({singleEvents:"true",orderBy:"startTime",maxResults:"250",timeMin:from.toISOString(),timeMax:to.toISOString()}),{},tok);
+    (ev.items||[]).forEach(e=>{if(e.status==="cancelled"||!e.start)return;
+      const w=e.start.dateTime?localDT(new Date(e.start.dateTime)):{due:e.start.date,time:""};
+      out.push({id:"gcal-"+e.id,title:e.summary||"(No title)",group:"Google Calendar",notes:e.location||"",...w})});
+    const lists=await call("https://tasks.googleapis.com/tasks/v1/users/@me/lists?maxResults=100",{},tok);
+    for(const l of (lists.items||[])){
+      const ts=await call("https://tasks.googleapis.com/tasks/v1/lists/"+encodeURIComponent(l.id)+"/tasks?showCompleted=false&maxResults=100",{},tok);
+      (ts.items||[]).forEach(t=>{if(!t.title)return;out.push({id:"gtask-"+t.id,title:t.title,group:"Google Tasks",notes:t.notes||"",due:t.due?t.due.slice(0,10):"",time:""})})}
+    return out}
+  async function fetchOutlook(tok){
+    const out=[],G="https://graph.microsoft.com/v1.0/me/",from=new Date(),to=new Date(Date.now()+90*864e5);
+    const ev=await call(G+"calendarView?"+new URLSearchParams({startDateTime:from.toISOString(),endDateTime:to.toISOString(),$top:"250",$orderby:"start/dateTime",$select:"id,subject,start,isAllDay,isCancelled,location"}),{headers:{Prefer:'outlook.timezone="UTC"'}},tok);
+    (ev.value||[]).forEach(e=>{if(e.isCancelled)return;const d=new Date(e.start.dateTime.replace(/(\.\d+)?$/,"Z"));
+      const w=e.isAllDay?{due:e.start.dateTime.slice(0,10),time:""}:localDT(d);
+      out.push({id:"ocal-"+e.id,title:e.subject||"(No title)",group:"Outlook Calendar",notes:(e.location&&e.location.displayName)||"",...w})});
+    const lists=await call(G+"todo/lists",{},tok);
+    for(const l of (lists.value||[])){
+      const ts=await call(G+"todo/lists/"+encodeURIComponent(l.id)+"/tasks?$filter="+encodeURIComponent("status ne 'completed'")+"&$top=100",{},tok);
+      (ts.value||[]).forEach(t=>{out.push({id:"otodo-"+t.id,title:t.title||"(No title)",group:"Microsoft To Do",notes:"",due:t.dueDateTime?t.dueDateTime.dateTime.slice(0,10):"",time:""})})}
+    return out}
+  async function importFrom(provider,quiet){
+    const p=sess&&sess.prov&&sess.prov[provider];
+    if(!p||Date.now()>p.exp){if(!quiet)oauth(provider,true);return}
+    if(!quiet)msg("Bringing in your "+PNAME[provider]+" events and to-dos…");
+    try{const items=provider==="google"?await fetchGoogle(p.token):await fetchOutlook(p.token);
+      const del=getDeleted(),now=Date.now();let added=0,updated=0;
+      items.forEach(it=>{if(del[it.id])return;const t=tasks.find(x=>x.id===it.id);
+        if(!t){tasks.push({...it,category:IMPORT_CAT,done:false,created:now,updated:now});added++}
+        else if(t.title!==it.title||t.due!==it.due||t.time!==it.time){Object.assign(t,{title:it.title,due:it.due,time:it.time,updated:now});updated++}});
+      LS.setItem("sync.import."+provider,String(now));
+      if(added||updated)persist();render();ui();
+      msg("");setStatus(added||updated?("From "+PNAME[provider]+": "+added+" new, "+updated+" updated"):"Up to date with "+PNAME[provider])}
+    catch(e){if(e.status===401||e.status===403){if(sess.prov)delete sess.prov[provider];keep(sess);if(!quiet)oauth(provider,true)}
+      else if(!quiet)msg("Couldn't read "+PNAME[provider]+": "+e.message)}}
+  function autoImport(){if(!sess||!sess.prov)return;
+    ["google","azure"].forEach(p=>{if(sess.prov[p]&&Date.now()-(+LS.getItem("sync.import."+p)||0)>30*60e3)importFrom(p,true)})}
+
+  // ---- Panel ----
+  function ui(){
+    $("accountBtn").hidden=!on;if(!on)return;
+    $("accountBtn").textContent=sess?"Account ✓":"Sign in";
+    $("acct-out").hidden=!!sess;$("acct-in").hidden=!sess;
+    if(sess){$("a-who").textContent=sess.email||"";$("a-via").textContent=PNAME[sess.via]||"";
+      const l=+LS.getItem("sync.last")||0;
+      $("a-last").textContent=l?"Last synced "+new Date(l).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"})+".":""}}
+  function wire(){
+    if(!on)return;
+    $("accountBtn").onclick=()=>{msg("");$("acct").hidden=!$("acct").hidden;ui();if(!$("acct").hidden)$("acct").scrollIntoView({block:"nearest"})};
+    document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>{$("acct").hidden=true});
+    document.querySelectorAll("[data-oauth]").forEach(b=>b.onclick=()=>oauth(b.dataset.oauth));
+    document.querySelectorAll("[data-import]").forEach(b=>b.onclick=()=>importFrom(b.dataset.import));
+    $("a-in").onclick=signIn;$("a-up").onclick=signUp;$("a-forgot").onclick=forgot;
+    $("a-sync").onclick=async()=>{msg("Syncing…");await run();if($("a-msg").textContent==="Syncing…")msg("")};
+    $("a-out").onclick=async()=>{try{await api("/auth/v1/logout",{method:"POST"},true)}catch(e){}keep(null);ui();setStatus("Signed out. Your tasks stay on this device.")};
+    $("a-del").onclick=()=>{$("a-delok").hidden=false;$("a-delnote").hidden=false};
+    $("a-delok").onclick=async()=>{msg("Deleting…");
+      try{await api("/rest/v1/rpc/delete_my_account",{method:"POST",body:"{}"},true);keep(null);
+        $("a-delok").hidden=true;$("a-delnote").hidden=true;msg("");ui();$("acct").hidden=true;setStatus("Account deleted")}
+      catch(e){msg("Couldn't delete the account: "+e.message)}};
+    addEventListener("online",soon);
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden){soon();autoImport()}});
+    if(NATIVE&&PLUG.App)PLUG.App.addListener("appUrlOpen",e=>{if(e&&e.url&&e.url.startsWith(APP_SCHEME+"://auth")){
+      if(PLUG.Browser)PLUG.Browser.close().catch(()=>{});finishOAuth(e.url)}});
+    ui();
+    (async()=>{
+      if(await finishRecovery())return;
+      if(!NATIVE&&new URLSearchParams(location.search).has("code")||/error_description=/.test(location.search+location.hash)){
+        const href=location.href;history.replaceState(null,"",location.pathname);await finishOAuth(href);return}
+      if(sess){await run();autoImport()}})()}
+  return{soon,wire,run,merge}
+})();
+Sync.wire();
+
 $("backupBtn").onclick=async()=>{const url=(NATIVE?WEB_URL:location.origin+location.pathname)+"#import="+b64enc(JSON.stringify(tasks));
   try{if(navigator.share){await navigator.share({title:"My tasks backup",text:"Open this link to restore my tasks:",url});return}}catch(e){if(e.name==="AbortError")return}
   try{await navigator.clipboard.writeText(url);setStatus("Backup link copied")}catch(e){prompt("Copy this backup link:",url)}};
