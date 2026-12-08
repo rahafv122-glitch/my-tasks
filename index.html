@@ -4,6 +4,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>نوتة</title>
 <meta name="theme-color" content="#1f5c7a">
+<script>
+// Look: auto (follows the phone), light, dark, simple, or seasons (changes with the season). Applied before paint.
+(function(){var t="auto";try{t=localStorage.getItem("theme")||"auto"}catch(e){}
+  if(t==="seasons"){var m=new Date().getMonth();t=m<2||m===11?"winter":m<5?"spring":m<8?"summer":"autumn"}
+  if(t!=="auto")document.documentElement.setAttribute("data-theme",t)})();
+</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -32,6 +38,34 @@
   --late:#ff7b82; --late-bg:#3a1c20; --soon:#f2b35c; --soon-bg:#35281a; --ok:#6fcf93;
   --c-college:#8ea6ff; --c-club:#ec8cc9; --c-misk:#5fd3c6; --c-kaust:#f0a75c; --c-work:#a9b2be; --c-personal:#b79cff;
   color-scheme:dark}
+:root{--hero:none;--hero-ink:var(--fg)}
+/* Simple: plain black and white, system font, quiet lines */
+:root[data-theme="simple"]{
+  --bg:#ffffff; --surface:#ffffff; --fg:#111111; --muted:#6b6b6b; --line:#ececec;
+  --accent:#111111; --accent-ink:#ffffff;
+  --late:#c0392b; --late-bg:#fdecea; --soon:#8a6d1d; --soon-bg:#f8f3e3;
+  --c-college:#555; --c-club:#555; --c-misk:#555; --c-kaust:#555; --c-work:#555; --c-personal:#555;
+  --f-display:system-ui,-apple-system,"Segoe UI",sans-serif; --f-body:system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light}
+:root[data-theme="simple"] .stat,:root[data-theme="simple"] .list,:root[data-theme="simple"] .panel{border-color:transparent;background:#f6f6f6}
+/* Seasons (northern hemisphere): each brings its own colours and a soft banner behind the title */
+:root[data-theme="winter"]{--bg:#eef3f9;--surface:#ffffff;--fg:#14233a;--muted:#5a6b80;--line:#d8e2ee;--accent:#2b6cb0;--accent-ink:#fff;
+  --hero:linear-gradient(135deg,#dbe9fb 0%,#eef6ff 55%,#e3e9f7 100%);--season:"❄️  Winter";color-scheme:light}
+:root[data-theme="spring"]{--bg:#f2f8f1;--surface:#ffffff;--fg:#1b2b1f;--muted:#5d6f61;--line:#d9e8da;--accent:#2f8a57;--accent-ink:#fff;
+  --hero:linear-gradient(135deg,#d9f5e1 0%,#fbe3ef 100%);--season:"🌸  Spring";color-scheme:light}
+:root[data-theme="summer"]{--bg:#fdf7ec;--surface:#ffffff;--fg:#2d1f0f;--muted:#7a6650;--line:#f0e2c8;--accent:#d35f0b;--accent-ink:#fff;
+  --hero:linear-gradient(135deg,#fff1bf 0%,#ffd9b0 100%);--season:"☀️  Summer";color-scheme:light}
+:root[data-theme="autumn"]{--bg:#f8f1ea;--surface:#fffdfb;--fg:#2e1d14;--muted:#7b6556;--line:#ecdccd;--accent:#a3461b;--accent-ink:#fff;
+  --hero:linear-gradient(135deg,#fbdcc0 0%,#f3c9a8 55%,#e9d3b8 100%);--season:"🍂  Autumn";color-scheme:light}
+:root[data-theme="winter"] header,:root[data-theme="spring"] header,:root[data-theme="summer"] header,:root[data-theme="autumn"] header{padding:20px 18px;border-radius:16px;background:var(--hero)}
+:root[data-theme="winter"] header::after,:root[data-theme="spring"] header::after,:root[data-theme="summer"] header::after,:root[data-theme="autumn"] header::after{content:var(--season);display:inline-block;margin-top:8px;font-size:.78rem;font-weight:600;letter-spacing:.04em;color:var(--accent);background:color-mix(in srgb,var(--surface) 70%,transparent);border-radius:999px;padding:2px 10px}
+/* Theme picker */
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.th{font:inherit;text-align:start;border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--surface);color:var(--fg);cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.th[aria-pressed="true"]{border-color:var(--accent)}
+.th .sw{height:54px;border-radius:8px;display:flex;align-items:flex-end;gap:4px;padding:6px;box-sizing:border-box;border:1px solid rgba(0,0,0,.06)}
+.th .sw i{display:block;height:8px;border-radius:4px;background:currentColor;opacity:.85}
+.th b{font-size:.9rem}.th small{color:var(--muted);font-size:.75rem;line-height:1.3}
 html,body{margin:0}
 [hidden]{display:none!important}
 .toggle{white-space:nowrap}
@@ -115,7 +149,14 @@ input,select,textarea{font:inherit;font-size:.95rem;color:var(--fg);background:v
     <button class="btn ghost" id="backupBtn" type="button">Backup</button>
     <button class="btn ghost" id="restoreBtn" type="button">Restore</button>
     <button class="btn ghost" id="accountBtn" type="button" hidden>Sign in</button>
+    <button class="btn ghost" id="themeBtn" type="button" aria-label="Change the look">Look</button>
     <button class="btn" id="addBtn" type="button">Add task</button>
+  </div>
+
+  <div class="panel" id="lookPanel" hidden>
+    <h3>Choose the look</h3>
+    <div class="themes full" id="themes" role="group" aria-label="App look" style="grid-column:1/-1"></div>
+    <div class="actions"><button class="btn ghost" type="button" id="lookClose">Done</button></div>
   </div>
 
   <div class="panel acct" id="acct" hidden>
@@ -181,7 +222,7 @@ const $=id=>document.getElementById(id);
 // Running inside the iOS app (Capacitor) or as a web page?
 const CAP=window.Capacitor, NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
 const PLUG={};
-if(NATIVE)["LocalNotifications","Preferences","App","Browser"].forEach(n=>{PLUG[n]=CAP.Plugins[n]||CAP.registerPlugin(n)});
+if(NATIVE)["LocalNotifications","Preferences","App","Browser","StatusBar"].forEach(n=>{PLUG[n]=CAP.Plugins[n]||CAP.registerPlugin(n)});
 const WEB_URL="https://rahafv122-glitch.github.io/my-tasks/";
 if(NATIVE)document.documentElement.classList.add("native");
 let tasks=[], filter="All", col=null, editingId=null, ready=false;
@@ -354,6 +395,35 @@ function importCode(code){
 $("restoreBtn").onclick=()=>{const v=prompt("Paste your backup link:");if(!v)return;
   const m=v.trim().match(/(?:#import=)?([A-Za-z0-9_-]{4,})\s*$/);if(m)importCode(m[1]);else setStatus("That backup didn't work.")};
 ready=true;
+
+// ---- Look picker ----
+const THEMES=[
+  {id:"auto",name:"Automatic",note:"Day or night, like your phone",sw:["linear-gradient(90deg,#f3f5f7 50%,#10151b 50%)","#1f5c7a"]},
+  {id:"light",name:"Day",note:"Light and bright",sw:["#f3f5f7","#1f5c7a"]},
+  {id:"dark",name:"Night",note:"Dark, easy on the eyes",sw:["#10151b","#6fb6d9"]},
+  {id:"simple",name:"Simple",note:"Plain black and white",sw:["#ffffff","#111111"]},
+  {id:"seasons",name:"Seasons",note:"Changes with winter, spring, summer, autumn",sw:["linear-gradient(90deg,#dbe9fb 25%,#d9f5e1 25% 50%,#fff1bf 50% 75%,#fbdcc0 75%)","#a3461b"]},
+];
+function currentLook(){try{return localStorage.getItem("theme")||"auto"}catch(e){return"auto"}}
+function seasonNow(){const m=new Date().getMonth();return m<2||m===11?"winter":m<5?"spring":m<8?"summer":"autumn"}
+function applyLook(id){
+  const t=id==="seasons"?seasonNow():id,root=document.documentElement;
+  if(t==="auto")root.removeAttribute("data-theme");else root.setAttribute("data-theme",t);
+  const dark=t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);
+  document.querySelector('meta[name="theme-color"]').content=getComputedStyle(root).getPropertyValue("--bg").trim()||"#1f5c7a";
+  if(NATIVE&&PLUG.StatusBar)PLUG.StatusBar.setStyle({style:dark?"DARK":"LIGHT"}).catch(()=>{});
+}
+function renderThemes(){const box=$("themes"),cur=currentLook();box.textContent="";
+  THEMES.forEach(t=>{const b=document.createElement("button");b.type="button";b.className="th";b.setAttribute("aria-pressed",String(cur===t.id));
+    const sw=document.createElement("span");sw.className="sw";sw.style.background=t.sw[0];sw.style.color=t.sw[1];
+    [26,40,18].forEach(w=>{const i=document.createElement("i");i.style.width=w+"%";sw.append(i)});
+    const n=document.createElement("b");n.textContent=t.name;const s=document.createElement("small");s.textContent=t.note;
+    b.append(sw,n,s);b.onclick=()=>{try{localStorage.setItem("theme",t.id)}catch(e){}applyLook(t.id);renderThemes()};box.append(b)})}
+$("themeBtn").onclick=()=>{const p=$("lookPanel");p.hidden=!p.hidden;if(!p.hidden){renderThemes();p.scrollIntoView({block:"nearest"})}};
+$("lookClose").onclick=()=>{$("lookPanel").hidden=true};
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>applyLook(currentLook()));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&currentLook()==="seasons")applyLook("seasons")});
+applyLook(currentLook());
 
 // ---- Optional account, sync and calendar import (Supabase). Off until SYNC_URL and SYNC_KEY are set. ----
 // SYNC_KEY is Supabase's public "publishable/anon" key; row-level security keeps each person's data private.
