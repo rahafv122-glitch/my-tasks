@@ -1,4 +1,4 @@
-# وعد · Waad
+# نوتة · Nota
 
 A personal task and deadline list. It runs two ways from the same `index.html`:
 

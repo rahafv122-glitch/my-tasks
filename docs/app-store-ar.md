@@ -10,7 +10,7 @@
 
 ## ٢. إنشاء التطبيق في App Store Connect
 - ادخلي https://appstoreconnect.apple.com > Apps > زر + > New App.
-- Platform: iOS. Name: اسم يظهر بالمتجر (لازم يكون مو مستخدم بالمتجر. جربي `وعد`، وإذا طلع مأخوذ جربي `وعد - مهامي ومواعيدي` أو `Waad: Tasks & Deadlines`). الاسم تحت الأيقونة بالجوال بيكون **وعد** مهما كان اسم المتجر.
+- Platform: iOS. Name: اكتبي `نوتة - مهامي ومواعيدي` (اسم "Nota" لحاله مأخوذ بالمتجر). الاسم تحت الأيقونة بالجوال بيكون **نوتة** بس.
 - Bundle ID: اختاري `io.github.rahafv122.tasks` (لو ما طلع، سجليه أول من developer.apple.com > Identifiers).
 - SKU: أي كلمة، مثلاً `rahafs-tasks`.
 

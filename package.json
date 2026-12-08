@@ -2,7 +2,7 @@
   "name": "rahafs-tasks",
   "version": "1.0.0",
   "private": true,
-  "description": "Waad (وعد): personal task and deadline list (web app + iOS app via Capacitor)",
+  "description": "Nota (نوتة): personal task and deadline list (web app + iOS app via Capacitor)",
   "scripts": {
     "build": "node scripts/build-web.mjs",
     "assets": "capacitor-assets generate --ios --iconBackgroundColor '#1f5c7a' --splashBackgroundColor '#f3f5f7' --splashBackgroundColorDark '#14181c'",

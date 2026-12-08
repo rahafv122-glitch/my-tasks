@@ -1,6 +1,6 @@
 {
-  "name": "وعد",
-  "short_name": "وعد",
+  "name": "نوتة",
+  "short_name": "نوتة",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
