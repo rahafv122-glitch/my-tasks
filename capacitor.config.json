@@ -1,6 +1,6 @@
 {
   "appId": "io.github.rahafv122.tasks",
-  "appName": "Rahaf's Tasks",
+  "appName": "وعد",
   "webDir": "www",
   "ios": {
     "contentInset": "never",

@@ -1,6 +1,6 @@
 {
-  "name": "Rahaf's Tasks",
-  "short_name": "Rahaf's Tasks",
+  "name": "وعد",
+  "short_name": "وعد",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
