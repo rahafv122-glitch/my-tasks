@@ -14,7 +14,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Cairo:wght@700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
 <style>
 /* Layout: one column planner. Summary counts, category filter chips, then tasks grouped by how soon they're due. */
 :root{
@@ -71,7 +71,20 @@ html,body{margin:0}
 .toggle{white-space:nowrap}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.5}
 .wrap{max-width:760px;margin:0 auto;padding-top:max(28px,calc(env(safe-area-inset-top,0px) + 12px));padding-bottom:max(64px,calc(env(safe-area-inset-bottom,0px) + 32px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:22px}
-h1{font-family:var(--f-display);font-size:2rem;line-height:1.1;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-family:var(--f-display);font-size:2rem;line-height:1.1;margin:0;text-wrap:balance;letter-spacing:-.01em;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1 .ar{font-family:"Cairo",var(--f-display);font-weight:800;font-size:2.9rem;line-height:1.15}
+h1 .en{font-family:var(--f-display);font-weight:800;font-size:1.9rem;color:var(--accent);letter-spacing:-.02em}
+/* Launch screen: shown each time the app opens, then fades away (tap to skip) */
+#splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  background:linear-gradient(150deg,#fbbf24 0%,#f97316 50%,#db2777 100%);color:#fff;text-align:center;transition:opacity .5s ease,visibility .5s}
+#splash img{width:112px;height:112px;border-radius:26px;box-shadow:0 18px 40px rgba(124,45,18,.35);margin-bottom:14px}
+#splash .ar{font-family:"Cairo",system-ui,sans-serif;font-weight:800;font-size:4.6rem;line-height:1.1}
+#splash .en{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:2.6rem;letter-spacing:.02em;line-height:1}
+#splash .tag{margin-top:18px;font-size:1rem;opacity:.92;font-family:"Cairo",var(--f-body)}
+#splash .tag span{display:block;font-family:var(--f-body);font-size:.85rem;opacity:.85}
+#splash.hide{opacity:0;visibility:hidden}
+@media (prefers-reduced-motion:no-preference){#splash>*{animation:rise .6s ease both}#splash .ar{animation-delay:.08s}#splash .en{animation-delay:.16s}#splash .tag{animation-delay:.26s}
+  @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}}
 .sub{color:var(--muted);margin:4px 0 0}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
@@ -126,10 +139,16 @@ input,select,textarea{font:inherit;font-size:.95rem;color:var(--fg);background:v
 @media (prefers-reduced-motion:no-preference){.task{transition:background .15s}.task:hover{background:color-mix(in srgb,var(--bg) 50%,transparent)}}
 </style>
 </head><body>
+<div id="splash" aria-hidden="true"><img src="icon-512.png" alt=""><div class="ar">نوتة</div><div class="en">Nota</div>
+  <div class="tag">مهامك ومواعيدك ببساطة<span>Your tasks and deadlines, simply</span></div></div>
+<script>
+(function(){var s=document.getElementById("splash"),done=false;function hide(){if(done)return;done=true;s.classList.add("hide");setTimeout(function(){s.remove()},600)}
+  s.addEventListener("click",hide);addEventListener("load",function(){setTimeout(hide,1400)});setTimeout(hide,3500)})();
+</script>
 
 <div class="wrap">
   <header>
-    <h1>نوتة</h1>
+    <h1><span class="ar">نوتة</span><span class="en">Nota</span></h1>
     <p class="sub" id="today"></p>
   </header>
 

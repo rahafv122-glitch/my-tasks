@@ -5,7 +5,7 @@
   "description": "Nota (نوتة): personal task and deadline list (web app + iOS app via Capacitor)",
   "scripts": {
     "build": "node scripts/build-web.mjs",
-    "assets": "capacitor-assets generate --ios --iconBackgroundColor '#f97316' --splashBackgroundColor '#f3f5f7' --splashBackgroundColorDark '#14181c'",
+    "assets": "capacitor-assets generate --ios --iconBackgroundColor '#f97316' --splashBackgroundColor '#f97316'",
     "ios": "npm run build && npx cap sync ios && npx cap open ios"
   },
   "dependencies": {

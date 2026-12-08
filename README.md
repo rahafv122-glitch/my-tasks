@@ -12,7 +12,7 @@ Privacy policy: https://rahafv122-glitch.github.io/my-tasks/privacy.html
 
 - Deadline reminders (local notifications): the evening before at 8 PM, and on the day at the task's time (9 AM if no time). Toggle with **Reminders**.
 - A second copy of the tasks in native storage, so iOS can't clear them.
-- App icon, light and dark launch screens, privacy manifest, iPhone only.
+- App icon, branded launch screen (نوتة / Nota), privacy manifest, iPhone only.
 
 ## Optional account and sync
 
