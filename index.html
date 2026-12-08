@@ -36,7 +36,7 @@ html,body{margin:0}
 [hidden]{display:none!important}
 .toggle{white-space:nowrap}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.5}
-.wrap{max-width:760px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:22px}
+.wrap{max-width:760px;margin:0 auto;padding-top:max(28px,calc(env(safe-area-inset-top,0px) + 12px));padding-bottom:max(64px,calc(env(safe-area-inset-bottom,0px) + 32px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:22px}
 h1{font-family:var(--f-display);font-size:2rem;line-height:1.1;margin:0;text-wrap:balance;letter-spacing:-.01em}
 .sub{color:var(--muted);margin:4px 0 0}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
@@ -50,6 +50,8 @@ h1{font-family:var(--f-display);font-size:2rem;line-height:1.1;margin:0;text-wra
 .chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .chip:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .spacer{flex:1}
+.foot{font-size:.8rem;color:var(--muted);text-align:center}.foot a{color:inherit}
+html.native,html.native body{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}html.native input,html.native textarea{-webkit-user-select:text;user-select:text}
 .toggle{font-size:.85rem;color:var(--muted);display:flex;gap:6px;align-items:center;cursor:pointer}
 .btn{font:inherit;font-weight:600;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;background:var(--accent);color:var(--accent-ink)}
 .btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
@@ -102,9 +104,11 @@ input,select,textarea{font:inherit;font-size:.95rem;color:var(--fg);background:v
   <div class="bar" id="chips" role="group" aria-label="Filter by category"></div>
   <div class="bar">
     <label class="toggle"><input type="checkbox" id="showDone"> Show done</label>
+    <label class="toggle" id="remindWrap" hidden><input type="checkbox" id="remind"> Reminders</label>
     <span class="spacer"></span>
     <span class="status" id="status"></span>
     <button class="btn ghost" id="backupBtn" type="button">Backup</button>
+    <button class="btn ghost" id="restoreBtn" type="button">Restore</button>
     <button class="btn" id="addBtn" type="button">Add task</button>
   </div>
 
@@ -126,6 +130,7 @@ input,select,textarea{font:inherit;font-size:.95rem;color:var(--fg);background:v
   </form>
 
   <div id="groups"></div>
+  <p class="foot"><a href="privacy.html">Privacy policy</a></p>
 </div>
 
 <script>
@@ -139,6 +144,12 @@ const CATS=[
 ];
 const catColor=id=>(CATS.find(c=>c.id===id)||CATS[4]).color;
 const $=id=>document.getElementById(id);
+// Running inside the iOS app (Capacitor) or as a web page?
+const CAP=window.Capacitor, NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
+const PLUG={};
+if(NATIVE)["LocalNotifications","Preferences"].forEach(n=>{PLUG[n]=CAP.Plugins[n]||CAP.registerPlugin(n)});
+const WEB_URL="https://rahafv122-glitch.github.io/my-tasks/";
+if(NATIVE)document.documentElement.classList.add("native");
 let tasks=[], filter="All", col=null, editingId=null, ready=false;
 
 function todayStr(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
@@ -244,23 +255,81 @@ $("showDone").onchange=()=>{try{localStorage.setItem("showDone",$("showDone").ch
 try{filter=localStorage.getItem("filter")||"All";$("showDone").checked=!!localStorage.getItem("showDone")}catch(e){}
 
 const KEY="mytasks.v1";
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch(e){setStatus("Couldn't save on this phone.")}}
+function persist(){const json=JSON.stringify(tasks);
+  try{localStorage.setItem(KEY,json)}catch(e){setStatus("Couldn't save on this phone.")}
+  // In the iOS app, also keep a copy in native storage, which iOS never clears on its own.
+  if(NATIVE&&PLUG.Preferences)PLUG.Preferences.set({key:KEY,value:json}).catch(()=>{});
+  scheduleReminders()}
+
+// Deadline reminders (iOS app only): the evening before at 8 PM, and on the day
+// at the task's time (or 9 AM when it has no time). iOS keeps at most 64 pending.
+const REMIND_KEY="remind";let remindT;
+function remindOn(){try{return localStorage.getItem(REMIND_KEY)!=="0"}catch(e){return true}}
+function numId(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return Math.abs(h)%1e9}
+function scheduleReminders(){if(!NATIVE||!PLUG.LocalNotifications)return;clearTimeout(remindT);remindT=setTimeout(doSchedule,400)}
+async function doSchedule(){
+  const LN=PLUG.LocalNotifications;
+  try{
+    const pend=await LN.getPending();
+    if(pend.notifications.length)await LN.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});
+    if(!remindOn())return;
+    if((await LN.checkPermissions()).display!=="granted")return;
+    const now=Date.now(),list=[];
+    tasks.filter(t=>!t.done&&t.due).forEach(t=>{
+      const at=new Date(t.due+"T"+(t.time||"09:00")+":00");
+      const eve=new Date(t.due+"T20:00:00");eve.setDate(eve.getDate()-1);
+      if(eve>now)list.push({id:numId(t.id+"-eve"),title:"Due tomorrow",body:t.title+(t.time?" · "+fmtTime(t.time):""),schedule:{at:eve,allowWhileIdle:true},extra:{taskId:t.id}});
+      if(at>now)list.push({id:numId(t.id+"-day"),title:t.time?"Due now":"Due today",body:t.title,schedule:{at,allowWhileIdle:true},extra:{taskId:t.id}});
+    });
+    list.sort((a,b)=>a.schedule.at-b.schedule.at);
+    if(list.length)await LN.schedule({notifications:list.slice(0,60)});
+  }catch(e){}
+}
+async function setupReminders(){
+  if(!NATIVE||!PLUG.LocalNotifications)return;
+  $("remindWrap").hidden=false;$("remind").checked=remindOn();
+  $("remind").onchange=async()=>{
+    if($("remind").checked){
+      const p=await PLUG.LocalNotifications.requestPermissions().catch(()=>({display:"denied"}));
+      if(p.display!=="granted"){$("remind").checked=false;setStatus("Allow notifications in Settings to get reminders.")}
+    }
+    try{localStorage.setItem(REMIND_KEY,$("remind").checked?"1":"0")}catch(e){}
+    if($("remind").checked)setStatus("Reminders on");scheduleReminders()};
+  // Ask once, the first time the app opens.
+  if(remindOn()){const p=await PLUG.LocalNotifications.checkPermissions().catch(()=>({display:"denied"}));
+    if(p.display==="prompt"||p.display==="prompt-with-rationale")await PLUG.LocalNotifications.requestPermissions().catch(()=>{});}
+  scheduleReminders();
+}
 function save(id,patch,quiet){const t=tasks.find(x=>x.id===id);if(!t)return;Object.assign(t,patch);persist();if(!quiet)setStatus("Saved");render()}
 function b64dec(s){s=s.replace(/-/g,"+").replace(/_/g,"/");const bin=atob(s);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new TextDecoder().decode(u)}
 function b64enc(str){const u=new TextEncoder().encode(str);let bin="";u.forEach(c=>bin+=String.fromCharCode(c));return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
 try{tasks=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){tasks=[]}
-// One-time import from a link: #import=<base64 JSON list>. The part after # never leaves the phone.
+// Import from a backup link or code: #import=<base64 JSON list>. Merges by id, no duplicates.
+function importCode(code){
+  try{const inc=JSON.parse(b64dec(code));const ids=new Set(tasks.map(t=>t.id));let n=0;
+    inc.forEach(t=>{if(t&&t.title&&!ids.has(t.id)){tasks.push(t);ids.add(t.id);n++}});persist();
+    setStatus(n?("Imported "+n+" tasks"):"Already imported");render()}catch(e){setStatus("That backup didn't work.")}}
+// The part after # never leaves the phone.
 (function(){const m=location.hash.match(/^#import=(.+)$/);if(!m)return;
-  try{const inc=JSON.parse(b64dec(m[1]));const ids=new Set(tasks.map(t=>t.id));let n=0;
-    inc.forEach(t=>{if(t&&t.title&&!ids.has(t.id)){tasks.push(t);n++}});persist();
-    setTimeout(()=>setStatus(n?("Imported "+n+" tasks"):"Already imported"),50)}catch(e){setTimeout(()=>setStatus("That import link didn't work."),50)}
-  history.replaceState(null,"",location.pathname)})();
+  setTimeout(()=>importCode(m[1]),50);history.replaceState(null,"",location.pathname)})();
+$("restoreBtn").onclick=()=>{const v=prompt("Paste your backup link:");if(!v)return;
+  const m=v.trim().match(/(?:#import=)?([A-Za-z0-9_-]{4,})\s*$/);if(m)importCode(m[1]);else setStatus("That backup didn't work.")};
 ready=true;
-$("backupBtn").onclick=async()=>{const url=location.origin+location.pathname+"#import="+b64enc(JSON.stringify(tasks));
+$("backupBtn").onclick=async()=>{const url=(NATIVE?WEB_URL:location.origin+location.pathname)+"#import="+b64enc(JSON.stringify(tasks));
   try{if(navigator.share){await navigator.share({title:"My tasks backup",text:"Open this link to restore my tasks:",url});return}}catch(e){if(e.name==="AbortError")return}
   try{await navigator.clipboard.writeText(url);setStatus("Backup link copied")}catch(e){prompt("Copy this backup link:",url)}};
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+if(!NATIVE&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 render();
+if(NATIVE){
+  // If iOS ever cleared the web storage, bring tasks back from the native copy.
+  if(PLUG.Preferences)PLUG.Preferences.get({key:KEY}).then(r=>{
+    if(!tasks.length&&r&&r.value){try{tasks=JSON.parse(r.value)||[];localStorage.setItem(KEY,r.value);render()}catch(e){}}
+    else if(tasks.length&&!(r&&r.value))PLUG.Preferences.set({key:KEY,value:JSON.stringify(tasks)});
+  }).catch(()=>{}).finally(setupReminders);
+  else setupReminders();
+  // Re-plan reminders when the app comes back to the front (the day may have changed).
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden){render();scheduleReminders()}});
+}
 
 </script>
 </body></html>
