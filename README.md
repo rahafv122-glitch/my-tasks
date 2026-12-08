@@ -22,7 +22,7 @@ Privacy policy: https://rahafv122-glitch.github.io/my-tasks/privacy.html
 | `scripts/build-web.mjs` | Copies the web app into `www/` and adds Capacitor's script (app copy only) |
 | `capacitor.config.json` | App id `io.github.rahafv122.tasks`, app name |
 | `ios/` | The Xcode project (Swift Package Manager, no CocoaPods) |
-| `assets/` + `scripts/make-icon.py` | Source icon (1024×1024) and splash images |
+| `assets/` | Icon source (`icon.svg`), 1024×1024 icon and splash images |
 | `.github/workflows/ios-testflight.yml` | Builds on a GitHub Mac and uploads to TestFlight |
 
 ## Build (needs Node 24+)
